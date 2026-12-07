@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Horarios Atención al Cliente</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap">
+<style>
+.fl{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:#f4f4f5;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){body{background:#09090b}}
+select{appearance:none;-webkit-appearance:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const h = React.createElement;
+const { useState, useEffect, useMemo } = React;
+
+const BASE = [
+  ['USA-O','🇺🇸','Estados Unidos (Oeste)','America/Los_Angeles'],
+  ['CRI','🇨🇷','Costa Rica','America/Costa_Rica'],
+  ['MEX','🇲🇽','México','America/Mexico_City'],
+  ['COL','🇨🇴','Colombia','America/Bogota'],
+  ['PAN','🇵🇦','Panamá','America/Panama'],
+  ['PER','🇵🇪','Perú','America/Lima'],
+  ['ECU','🇪🇨','Ecuador','America/Guayaquil'],
+  ['USA-E','🇺🇸','Estados Unidos (Este)','America/New_York'],
+  ['CHL','🇨🇱','Chile','America/Santiago'],
+  ['ARG','🇦🇷','Argentina','America/Argentina/Buenos_Aires'],
+  ['URY','🇺🇾','Uruguay','America/Montevideo'],
+  ['ESP','🇪🇸','España','Europe/Madrid'],
+  ['ITA','🇮🇹','Italia','Europe/Rome'],
+];
+const EXTRA = [
+  ['VEN','🇻🇪','Venezuela','America/Caracas'],
+  ['BRA','🇧🇷','Brasil (Brasilia)','America/Sao_Paulo'],
+  ['BOL','🇧🇴','Bolivia','America/La_Paz'],
+  ['PRY','🇵🇾','Paraguay','America/Asuncion'],
+  ['USA-C','🇺🇸','Estados Unidos (Centro)','America/Chicago'],
+  ['GBR','🇬🇧','Reino Unido','Europe/London'],
+  ['DEU','🇩🇪','Alemania','Europe/Berlin'],
+].map(r => r);
+const ALL = BASE.concat(EXTRA).map(r => ({c:r[0], f:r[1], n:r[2], z:r[3]}));
+const INIT = BASE.map(r => r[0]);
+
+const fmtCache = {};
+function parts(date, tz){
+  const f = fmtCache[tz] || (fmtCache[tz] = new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}));
+  const o = {};
+  f.formatToParts(date).forEach(p => { if(p.type!=='literal') o[p.type]=parseInt(p.value,10); });
+  o.hour = o.hour % 24;
+  return o;
+}
+function to12(h24){ return { h: (h24 % 12) || 12, p: h24 >= 12 ? 'p. m.' : 'a. m.' }; }
+function fmtOff(n){ return n > 0 ? '+'+n : String(n); }
+
+function TI(p){
+  const [d, setD] = useState(null);
+  const shown = d !== null ? d : (p.pad ? String(p.value).padStart(2,'0') : String(p.value));
+  return h('input', { className: p.cls + ' w-8 text-center', value: shown, inputMode: 'numeric', maxLength: 2, 'aria-label': p.label,
+    onFocus: e => e.target.select(),
+    onChange: e => { const s = e.target.value.replace(/\D/g,'').slice(0,2); setD(s); const n = parseInt(s,10); if(s !== '' && n >= p.min && n <= p.max) p.onCommit(n); },
+    onBlur: () => setD(null),
+    onKeyDown: e => { if(e.key === 'Enter') e.target.blur(); } });
+}
+
+function App(){
+  const [now, setNow] = useState(() => new Date());
+  const [manual, setManual] = useState(null);
+  const [shown, setShown] = useState(INIT);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(t); }, []);
+
+  const instant = useMemo(() => {
+    if(!manual) return now;
+    const c = parts(now, 'America/Bogota');
+    const h24 = (manual.h % 12) + (manual.p === 'p. m.' ? 12 : 0);
+    return new Date(Date.UTC(c.year, c.month-1, c.day, h24 + 5, manual.m));
+  }, [now, manual]);
+
+  const col = parts(instant, 'America/Bogota');
+  const colT = to12(col.hour);
+  const disp = { h: colT.h, m: col.minute, p: colT.p };
+  const colDay = Date.UTC(col.year, col.month-1, col.day);
+  const t0 = Math.floor(instant.getTime()/60000)*60000;
+
+  const rows = ALL.filter(z => shown.includes(z.c)).map((z, i) => {
+    const p = parts(instant, z.zone || z.z);
+    const off = (Date.UTC(p.year, p.month-1, p.day, p.hour, p.minute) - t0) / 3600000;
+    const day = Math.round((Date.UTC(p.year, p.month-1, p.day) - colDay) / 864e5);
+    const t = to12(p.hour);
+    return { ...z, i, off, day, time: t.h + ':' + String(p.minute).padStart(2,'0') + ' ' + t.p };
+  }).sort((a,b) => a.off - b.off || a.i - b.i);
+
+  const avail = ALL.filter(z => !shown.includes(z.c));
+  const set = (k, v) => setManual({ ...disp, [k]: k === 'p' ? v : parseInt(v,10) });
+
+  const sel = 'bg-transparent border border-zinc-300 dark:border-zinc-700 rounded px-1.5 py-0.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 cursor-pointer focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300';
+
+  return h('div', { className: 'mx-auto w-full max-w-[272px] p-1' },
+    h('div', { className: 'border border-zinc-300 dark:border-zinc-700 rounded-md bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 overflow-visible' },
+      h('div', { className: 'flex items-center justify-between gap-1 px-1.5 py-1 border-b border-zinc-300 dark:border-zinc-700' },
+        h('span', { className: 'text-xs font-bold whitespace-nowrap' }, 'Base: 🇨🇴 COL (-5)'),
+        h('div', { className: 'flex items-center gap-1' },
+          h(TI, { value: disp.h, min: 1, max: 12, pad: false, onCommit: v => set('h', v), label: 'Hora', cls: sel }),
+          h('span', { className: 'text-xs font-bold' }, ':'),
+          h(TI, { value: disp.m, min: 0, max: 59, pad: true, onCommit: v => set('m', v), label: 'Minutos', cls: sel }),
+          h('button', { onClick: () => set('p', disp.p === 'a. m.' ? 'p. m.' : 'a. m.'), className: sel + ' whitespace-nowrap', 'aria-label': 'Alternar a. m. / p. m.' }, disp.p),
+          h('button', { onClick: () => setManual(null), className: 'text-xs font-bold px-2 py-0.5 rounded border ' + (manual ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' : 'border-emerald-600 text-emerald-700 dark:text-emerald-400') }, 'Ahora'))),
+      h('table', { className: 'w-full text-[12px] leading-none border-collapse' },
+        h('thead', null, h('tr', { className: 'text-[10px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800' },
+          h('th', { className: 'text-left font-semibold px-1.5 py-0.5' }, 'País'),
+          h('th', { className: 'text-left font-semibold px-1.5 py-0.5' }, 'Hora'),
+          h('th', { className: 'text-right font-semibold px-1.5 py-0.5' }, 'UTC'))),
+        h('tbody', null, rows.map(r => {
+          const isCol = r.c === 'COL';
+          return h('tr', { key: r.c, className: 'group border-b border-zinc-100 dark:border-zinc-800 last:border-0 ' + (isCol ? 'bg-amber-100 dark:bg-amber-400/15' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60') },
+            h('td', { className: 'px-1.5 py-[3px] whitespace-nowrap', title: r.n + ' · ' + r.z },
+              h('span', { className: 'fl mr-1' }, r.f), h('b', null, r.c)),
+            h('td', { className: 'px-1.5 py-[3px] whitespace-nowrap' },
+              h('b', null, r.time),
+              r.day !== 0 && h('span', { className: 'ml-1 text-[9px] font-bold align-top text-rose-600 dark:text-rose-400' }, (r.day > 0 ? '+' : '') + r.day + 'd')),
+            h('td', { className: 'px-1.5 py-[3px] text-right whitespace-nowrap text-zinc-600 dark:text-zinc-300' },
+              fmtOff(r.off),
+              !isCol && h('button', { onClick: () => setShown(shown.filter(c => c !== r.c)), title: 'Ocultar ' + r.c, 'aria-label': 'Ocultar ' + r.c, className: 'ml-1 inline-block w-3 text-xs leading-none text-zinc-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 focus:opacity-100' }, '×')));
+        }))),
+      h('div', { className: 'relative px-1.5 py-0.5 border-t border-zinc-300 dark:border-zinc-700 flex items-center justify-between' },
+        h('button', { onClick: () => setOpen(!open), className: 'text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700 rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800' }, '+ País'),
+        h('span', { className: 'text-[10px] text-zinc-400' }, 'IANA · DST automático'),
+        open && h('div', { className: 'absolute bottom-full left-2 mb-1 z-10 min-w-[190px] max-h-60 overflow-auto rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg py-1' },
+          avail.length === 0
+            ? h('div', { className: 'px-3 py-1.5 text-xs text-zinc-500' }, 'No hay más países')
+            : avail.map(z => h('button', { key: z.c, title: z.n, onClick: () => { setShown(shown.concat(z.c)); setOpen(false); }, className: 'w-full text-left px-3 py-1 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800' }, h('span', { className: 'fl' }, z.f), ' ', h('b', null, z.c), h('span', { className: 'text-zinc-500' }, ' · ' + z.n)))))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>
