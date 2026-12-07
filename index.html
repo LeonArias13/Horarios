@@ -64,7 +64,7 @@ function fmtOff(n){ return n > 0 ? '+'+n : String(n); }
 function TI(p){
   const [d, setD] = useState(null);
   const shown = d !== null ? d : (p.pad ? String(p.value).padStart(2,'0') : String(p.value));
-  return h('input', { className: p.cls + ' w-8 text-center', value: shown, inputMode: 'numeric', maxLength: 2, 'aria-label': p.label,
+  return h('input', { className: p.cls + ' w-6 text-center', value: shown, inputMode: 'numeric', maxLength: 2, 'aria-label': p.label,
     onFocus: e => e.target.select(),
     onChange: e => { const s = e.target.value.replace(/\D/g,'').slice(0,2); setD(s); const n = parseInt(s,10); if(s !== '' && n >= p.min && n <= p.max) p.onCommit(n); },
     onBlur: () => setD(null),
@@ -103,35 +103,35 @@ function App(){
   const avail = ALL.filter(z => !shown.includes(z.c));
   const set = (k, v) => setManual({ ...disp, [k]: k === 'p' ? v : parseInt(v,10) });
 
-  const sel = 'bg-transparent border border-zinc-300 dark:border-zinc-700 rounded px-1.5 py-0.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 cursor-pointer focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300';
+  const sel = 'bg-transparent border border-zinc-300 dark:border-zinc-700 rounded px-1 py-0.5 text-[11px] font-semibold text-zinc-900 dark:text-zinc-100 cursor-pointer focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300';
 
-  return h('div', { className: 'mx-auto w-full max-w-[272px] p-1' },
+  return h('div', { className: 'mx-auto w-fit p-1' },
     h('div', { className: 'text-zinc-900 dark:text-zinc-100' },
       h('div', { className: 'flex items-center justify-between gap-1 px-1.5 py-1 mb-2.5 border border-zinc-300 dark:border-zinc-700 rounded-md bg-white dark:bg-zinc-900' },
-        h('span', { className: 'text-xs font-bold whitespace-nowrap' }, 'Base: 🇨🇴 COL (-5)'),
-        h('div', { className: 'flex items-center gap-1' },
+        h('span', { className: 'text-[11px] font-bold whitespace-nowrap' }, h('span', { className: 'fl' }, '🇨🇴'), ' COL (-5)'),
+        h('div', { className: 'flex items-center gap-0.5' },
           h(TI, { value: disp.h, min: 1, max: 12, pad: false, onCommit: v => set('h', v), label: 'Hora', cls: sel }),
           h('span', { className: 'text-xs font-bold' }, ':'),
           h(TI, { value: disp.m, min: 0, max: 59, pad: true, onCommit: v => set('m', v), label: 'Minutos', cls: sel }),
           h('button', { onClick: () => set('p', disp.p === 'a. m.' ? 'p. m.' : 'a. m.'), className: sel + ' whitespace-nowrap', 'aria-label': 'Alternar a. m. / p. m.' }, disp.p),
-          h('button', { onClick: () => setManual(null), className: 'text-xs font-bold px-2 py-0.5 rounded border ' + (manual ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' : 'border-emerald-600 text-emerald-700 dark:text-emerald-400') }, 'Ahora'))),
+          h('button', { onClick: () => setManual(null), className: 'text-[11px] font-bold px-1.5 py-0.5 rounded border ' + (manual ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' : 'border-emerald-600 text-emerald-700 dark:text-emerald-400') }, 'Ahora'))),
       h('div', { className: 'border border-zinc-300 dark:border-zinc-700 rounded-md bg-white dark:bg-zinc-900' },
       h('table', { className: 'w-full text-[12px] leading-none border-collapse' },
         h('thead', null, h('tr', { className: 'text-[11px] uppercase tracking-wider font-bold bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900' },
-          h('th', { className: 'text-left font-bold px-1.5 py-1 rounded-tl-[5px]' }, 'País'),
-          h('th', { className: 'text-left font-bold px-1.5 py-1' }, 'Hora'),
-          h('th', { className: 'text-right font-bold px-1.5 py-1 rounded-tr-[5px]' }, 'UTC'))),
+          h('th', { className: 'text-left font-bold px-2 py-1 rounded-tl-[5px]' }, 'País'),
+          h('th', { className: 'text-left font-bold px-2 py-1' }, 'Hora'),
+          h('th', { className: 'text-right font-bold px-2 py-1 rounded-tr-[5px]' }, 'UTC'))),
         h('tbody', null, rows.map(r => {
-          const isCol = r.c === 'COL';
-          return h('tr', { key: r.c, className: 'group border-b border-zinc-100 dark:border-zinc-800 last:border-0 ' + (isCol ? 'bg-amber-100 dark:bg-amber-400/15' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60') },
-            h('td', { className: 'px-1.5 py-[3px] whitespace-nowrap', title: r.n + ' · ' + r.z },
+          const isCol = r.c === 'COL'; const isUSE = r.c === 'USA-E';
+          return h('tr', { key: r.c, className: 'group border-b border-zinc-100 dark:border-zinc-800 last:border-0 ' + (isCol ? 'bg-amber-100 dark:bg-amber-400/15' : isUSE ? 'bg-sky-100 dark:bg-sky-400/15' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60') },
+            h('td', { className: 'px-2 py-[3px] whitespace-nowrap', title: r.n + ' · ' + r.z },
               h('span', { className: 'fl mr-1' }, r.f), h('b', null, r.c)),
-            h('td', { className: 'px-1.5 py-[3px] whitespace-nowrap' },
+            h('td', { className: 'px-2 py-[3px] whitespace-nowrap' },
               h('b', null, r.time),
               r.day !== 0 && h('span', { className: 'ml-1 text-[9px] font-bold align-top text-rose-600 dark:text-rose-400' }, (r.day > 0 ? '+' : '') + r.day + 'd')),
-            h('td', { className: 'px-1.5 py-[3px] text-right whitespace-nowrap text-zinc-600 dark:text-zinc-300' },
+            h('td', { className: 'px-2 py-[3px] text-right whitespace-nowrap text-zinc-600 dark:text-zinc-300' },
               fmtOff(r.off),
-              !isCol && h('button', { onClick: () => setShown(shown.filter(c => c !== r.c)), title: 'Ocultar ' + r.c, 'aria-label': 'Ocultar ' + r.c, className: 'ml-1 inline-block w-3 text-xs leading-none text-zinc-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 focus:opacity-100' }, '×')));
+              isCol ? h('span', { className: 'ml-1 inline-block w-3' }) : h('button', { onClick: () => setShown(shown.filter(c => c !== r.c)), title: 'Ocultar ' + r.c, 'aria-label': 'Ocultar ' + r.c, className: 'ml-1 inline-block w-3 text-xs leading-none text-zinc-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 focus:opacity-100' }, '×')));
         })))),
       h('div', { className: 'relative mt-2.5 px-1.5 py-1 border border-zinc-300 dark:border-zinc-700 rounded-md bg-white dark:bg-zinc-900 flex items-center justify-between' },
         h('button', { onClick: () => setOpen(!open), className: 'text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700 rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800' }, '+ País'),
